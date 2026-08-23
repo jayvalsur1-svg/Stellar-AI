@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>STELLAR AI | Advanced Astronomical Navigation</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay Layer -->
+    <div id="ui-layer">
+        
+        <!-- Top HUD: Coordinates & Navigation (Visible during travel/viewing) -->
+        <div id="nav-hud" class="hud-panel top-left hidden">
+            <div class="hud-title">TELEMETRY</div>
+            <div class="hud-data">
+                <span class="label">X:</span> <span id="coord-x" class="value">0.00</span><br>
+                <span class="label">Y:</span> <span id="coord-y" class="value">0.00</span><br>
+                <span class="label">Z:</span> <span id="coord-z" class="value">0.00</span>
+            </div>
+            <div class="hud-divider"></div>
+            <div class="hud-data">
+                <span class="label">DEST DIST:</span> <span id="nav-dist" class="value">---</span>
+            </div>
+            <div class="hud-data">
+                <span class="label">STATUS:</span> <span id="nav-status" class="value text-cyan">IDLE</span>
+            </div>
+        </div>
+
+        <!-- Stage 1: Input Console -->
+        <div id="input-console" class="glass-panel center-panel active">
+            <div class="panel-header">
+                <div class="header-decoration">
+                    <span class="dot"></span><span class="line"></span>
+                </div>
+                <h1>STELLAR AI</h1>
+                <p>ASTRONOMICAL OBSERVATION CONSOLE // V2.4</p>
+            </div>
+            
+            <form id="stellar-form">
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label><span>01</span> TEMPERATURE <span class="unit">[K]</span></label>
+                        <input type="number" id="Temperature" required value="3752">
+                    </div>
+                    <div class="input-group">
+                        <label><span>02</span> INTRINSIC BRIGHTNESS <span class="unit">[L]</span></label>
+                        <input type="number" step="any" id="Intrinsic_Brightness" required value="209000">
+                    </div>
+                    <div class="input-group">
+                        <label><span>03</span> RELATIVE RADIUS <span class="unit">[R]</span></label>
+                        <input type="number" step="any" id="Relative_Radius" required value="955">
+                    </div>
+                    <div class="input-group">
+                        <label><span>04</span> ABSOLUTE MAGNITUDE <span class="unit">[A_M]</span></label>
+                        <input type="number" step="any" id="Absolute_Magnitude" required value="-11.24">
+                    </div>
+                    <div class="input-group">
+                        <label><span>05</span> SPECTRAL COLOR</label>
+                        <select id="Color">
+                            <option value="Red" selected>Red</option>
+                            <option value="Blue">Blue</option>
+                            <option value="Blue-white">Blue-white</option>
+                            <option value="Yellowish White">Yellowish White</option>
+                            <option value="White">White</option>
+                            <option value="Yellow-orange">Yellow-orange</option>
+                            <option value="Orange-Red">Orange-Red</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label><span>06</span> SPECTRAL CLASS</label>
+                        <select id="Spectral_Class">
+                            <option value="O">Class O</option>
+                            <option value="B">Class B</option>
+                            <option value="A">Class A</option>
+                            <option value="F">Class F</option>
+                            <option value="G">Class G</option>
+                            <option value="K">Class K</option>
+                            <option value="M" selected>Class M</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">
+                    <span class="btn-text">INITIALIZE CLASSIFICATION SEQUENCE</span>
+                    <span class="btn-scanner"></span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Stage 2: Analysis HUD -->
+        <div id="analyzing-overlay" class="fullscreen-hud hidden">
+            <div class="target-reticle rotating">
+                <div class="crosshair"></div>
+            </div>
+            <h2 class="glitch-text">ANALYZING STELLAR SIGNATURE</h2>
+            <div class="terminal-log" id="terminal-log">
+                <!-- Injected via JS -->
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="analysis-progress"></div>
+            </div>
+        </div>
+
+        <!-- Error State -->
+        <div id="error-overlay" class="glass-panel center-panel error-panel hidden">
+            <div class="error-icon">!</div>
+            <h2>CLASSIFICATION CORE OFFLINE</h2>
+            <p id="error-message">Unable to establish connection with localhost:8000</p>
+            <button id="btn-retry" class="btn-outline mt-4">RETRY CONNECTION</button>
+        </div>
+
+        <!-- Stage 3: Target Reveal & Classification HUD -->
+        <div id="results-panel" class="glass-panel right-panel hidden">
+            <div class="target-header">
+                <span class="blink-dot"></span> TARGET LOCKED
+            </div>
+            
+            <div class="prediction-block">
+                <p class="label">AI PREDICTION</p>
+                <h2 id="result-type">---</h2>
+                <div class="status-badge">CLASSIFICATION STATUS: <span class="text-cyan">CONFIRMED</span></div>
+            </div>
+
+            <div class="data-rows mt-4">
+                <div class="data-row"><span>SECTOR</span><span id="res-sector" class="text-cyan">---</span></div>
+                <div class="data-row"><span>SPECTRAL CLASS</span><span id="res-class">---</span></div>
+                <div class="data-row"><span>TEMPERATURE</span><span id="res-temp">---</span></div>
+                <div class="data-row"><span>MAGNITUDE</span><span id="res-mag">---</span></div>
+            </div>
+
+            <button id="btn-reset" class="btn-outline mt-4">DISENGAGE & RETURN</button>
+        </div>
+
+        <!-- Crosshair overlay for target lock -->
+        <div id="center-reticle" class="center-reticle hidden">
+            <div class="bracket top-left"></div>
+            <div class="bracket top-right"></div>
+            <div class="bracket bottom-left"></div>
+            <div class="bracket bottom-right"></div>
+        </div>
+
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
